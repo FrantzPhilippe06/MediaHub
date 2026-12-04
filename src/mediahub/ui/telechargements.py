@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
 )
 from mediahub.service.telechargement_service import (
     ErreurTelechargement,
-    TelecharhementService,
+    TelechargementService,
 )
 from mediahub.service.parametre_service import ParametreService
 

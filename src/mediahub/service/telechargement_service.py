@@ -3,6 +3,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 from typing import Any
 from yt_dlp.utils import DownloadError
+import os
 
 from mediahub.core.telechargements import Telechargement
 
@@ -12,8 +13,7 @@ class ErreurTelechargement(Exception):
 
     pass
 
-
-class TelecharhementService:
+class TelechargementService:
     def __init__(self, dossier: Path):
         self.dossier = dossier
 
@@ -77,3 +77,44 @@ class TelecharhementService:
             raise ErreurTelechargement(
                 str(e)
             ) from e
+
+    def _preparer_options(self, telechargement: Telechargement) -> dict[str, Any]:
+        nom: str = telechargement.nom
+
+        if not nom.strip() or os.path.isreserved(nom):
+            raise ErreurTelechargement(
+                "Nom de fichier invalid."
+            )
+
+        chemin: str = str(self.dossier / nom)
+
+        options: dict[str, Any] ={
+            "outtmpl" : f"{chemin}.%(ext)s",
+            "noplaylist" : True,
+            "overwrites": False,
+        }
+
+        if telechargement.type_media == "Audio":
+            options["format"] = "bestaudio/best"
+
+            options["postprocessors"] = [
+            {
+                "key": "FFmpegExtractAudio",
+                "preferredcodec": "mp3",
+                "preferredquality": "192",
+            }
+            ]
+        elif telechargement.type_media == "Video":
+
+            options["format"] = (
+                "bv[ext=mp4]+ba[ext=m4a]/b[ext=mp4]"
+            )
+
+            options["merge_output_format"] = "mp4"
+
+        else:
+            raise ErreurTelechargement(
+                "Type de média invalide."
+            )
+
+        return options
