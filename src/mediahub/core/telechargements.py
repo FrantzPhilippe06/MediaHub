@@ -9,7 +9,7 @@ class Telechargement:
         self.type_media = type_media
         self.extenssion = "mp4" if type_media == "Video" else "mp3"
         self.taille: int = 0
-        self.statut: StatutTelechargement.EN_ATTENTE
+        self.statut = StatutTelechargement.EN_ATTENTE
         self.chemin: Path|None = None
 
     @property

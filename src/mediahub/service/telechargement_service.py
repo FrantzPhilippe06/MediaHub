@@ -6,7 +6,7 @@ from yt_dlp.utils import DownloadError
 import os
 
 from mediahub.core.telechargements import Telechargement
-
+from mediahub.core.statut_telechargement import StatutTelechargement
 
 class ErreurTelechargement(Exception):
     """Exception levée lorsque l'url est invalide."""
@@ -118,3 +118,5 @@ class TelechargementService:
             )
 
         return options
+
+   # def telechargement(self, telechargement: Telechargement) -> Path:

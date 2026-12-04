@@ -13,12 +13,16 @@ from mediahub.service.telechargement_service import (
     TelechargementService,
 )
 from mediahub.service.parametre_service import ParametreService
+from mediahub.core.telechargements import Telechargement
+
 
 class TelechargementsPage(QWidget):
     def __init__(self) -> None:
         super().__init__()
 
         self.parametre_service: ParametreService = ParametreService()
+        self.telechargements: list[Telechargement] = []
+
         self.creer_interface()
 
     def creer_interface(self) -> None:
@@ -62,7 +66,7 @@ class TelechargementsPage(QWidget):
         zone_nom.addWidget(QLabel("Nom du fichier : "), 2)
 
         self.champ_nom = QLineEdit()
-        self.champ_nom.setPlaceholderText( "Nom du fichier" )
+        self.champ_nom.setPlaceholderText("Nom du fichier")
 
         zone_nom.addWidget(self.champ_nom, 7)
 
@@ -82,7 +86,7 @@ class TelechargementsPage(QWidget):
         self.tableau = QTableWidget(0, 5)
 
         self.tableau.setHorizontalHeaderLabels(
-            ["Nom", "Auteur", "Type", "Taille", "Statut"]
+            ["Nom", "Type", "Auteur", "Taille", "Statut"]
         )
 
         self.tableau.horizontalHeader().setSectionResizeMode(
@@ -102,39 +106,37 @@ class TelechargementsPage(QWidget):
         # Ajoute une entrée fictive à la liste.
         url = self.champ_url_yt.text().strip()
         nom = self.champ_nom.text().strip()
-        type_media = "Video"  if self.t_video.isChecked() else "Audio"
+        type_media = "Video" if self.t_video.isChecked() else "Audio"
 
         if not url or not nom:
             return
 
-        # Déterminer l'extension
-        extension = "mp4" if type_media == "Video" else "mp3"
+        try:
+            # creer l'objet
 
-        nom_fichier = f"{nom}.{extension}"
+            telechargement = Telechargement(url, nom, type_media)
 
-        valeurs = [
-            nom_fichier,
-            type_media,
-            "0.0",
-            "En attente"
-        ]
+            # consever le telechargement
+            self.telechargements.append(telechargement)
 
-        # Ajouter une ligne
-        ligne = self.tableau.rowCount()
-        self.tableau.insertRow(ligne)
+            # Ajouter une ligne
+            ligne = self.tableau.rowCount()
+            self.tableau.insertRow(ligne)
 
-        for colonne, valeur in enumerate(valeurs):
-            self.tableau.setItem(
-                ligne,
-                colonne,
-                QTableWidgetItem(valeur)
+            self.actualiser_ligne(ligne, telechargement)
+
+            # Vider les champs après l'ajout
+            self.champ_url_yt.clear()
+            self.champ_nom.clear()
+
+        except ValueError as e:
+            QMessageBox.warning(
+                self,
+                "Erreur",
+                str(e)
             )
 
-        # Vider les champs après l'ajout
-        self.champ_url_yt.clear()
-        self.champ_nom.clear()
-
-    def remplir_champs(self) -> None :
+    def remplir_champs(self) -> None:
         url: str = self.champ_url_yt.text().strip()
 
         if not url:
@@ -154,7 +156,7 @@ class TelechargementsPage(QWidget):
                 )
                 return
 
-            service = TelecharhementService(dossier)
+            service = TelechargementService(dossier)
             informations = service.obtenir_information(url)
 
             titre: str = informations.get("Titre") or "Media"
@@ -166,4 +168,29 @@ class TelechargementsPage(QWidget):
                 self,
                 "Erreur",
                 str(e)
+            )
+
+    def actualiser_ligne( self, ligne: int, telechargement: Telechargement) -> None:
+
+        taille_mo: float = telechargement.taille / 1000000
+
+        url: str = self.champ_url_yt.text().strip()
+        dossier = self.parametre_service.obtenir_dossier()
+        service = TelechargementService(dossier)
+        information = service.obtenir_information(url)
+        auteur = information.get("Auteur","inconnu")
+
+        valeurs = [
+            telechargement.nom_fichier,
+            telechargement.type_media,
+            auteur,
+            f"{taille_mo:.2f} Mo",
+            telechargement.statut.value
+        ]
+
+        for colonne, valeur in enumerate(valeurs):
+            self.tableau.setItem(
+                ligne,
+                colonne,
+                QTableWidgetItem(valeur)
             )
