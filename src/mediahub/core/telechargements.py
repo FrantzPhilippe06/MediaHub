@@ -16,5 +16,5 @@ class Telechargement:
     def nom_fichier(self) -> str :
         return f"{self.nom}.{self.extenssion}"
 
-    def changer_status(self, statut: StatusTelechargement):
+    def changer_status(self, statut: StatutTelechargement):
         self.statut = statut
