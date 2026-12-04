@@ -20,12 +20,13 @@ class TelecharhementService:
     @staticmethod
     def valider_url(url: str) -> None:
         try:
-            protocole_autorises = ["https", "http"]
+            protocole_autorises = ("https",
+                                   "http")
 
-            domaine_autorises = ["youtube.com",
+            domaine_autorises = ("youtube.com",
                                  "www.youtube.com",
-                                 "youtu.be"
-                                 ]
+                                 "youtu.be")
+
 
             adresse = urlparse(url.strip())
 
