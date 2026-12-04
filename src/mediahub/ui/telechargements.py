@@ -5,13 +5,20 @@ from PySide6.QtWidgets import (
     QLabel, QLineEdit,
     QPushButton,
     QTableWidget, QTableWidgetItem, QHeaderView,
-    QRadioButton
+    QRadioButton,
+    QMessageBox
 )
+from mediahub.service.telechargement_service import (
+    ErreurTelechargement,
+    TelecharhementService,
+)
+from mediahub.service.parametre_service import ParametreService
 
 class TelechargementsPage(QWidget):
     def __init__(self) -> None:
         super().__init__()
 
+        self.parametre_service: ParametreService = ParametreService()
         self.creer_interface()
 
     def creer_interface(self) -> None:
@@ -28,10 +35,12 @@ class TelechargementsPage(QWidget):
 
         section_url.addWidget(QLabel("URL YouTube : "))
 
-        self.champ_url = QLineEdit()
-        self.champ_url.setPlaceholderText("Coller une URL YouTube")
-        section_url.addWidget(self.champ_url)
+        self.champ_url_yt = QLineEdit()
+        self.champ_url_yt.setPlaceholderText("Coller une URL YouTube")
+        self.bouton_rechercher_url = QPushButton("Rechercher")
 
+        section_url.addWidget(self.champ_url_yt)
+        section_url.addWidget(self.bouton_rechercher_url)
         disposition.addLayout(section_url)
 
         # Choix du type
@@ -70,10 +79,10 @@ class TelechargementsPage(QWidget):
         )
 
         # Tableau
-        self.tableau = QTableWidget(0, 4)
+        self.tableau = QTableWidget(0, 5)
 
         self.tableau.setHorizontalHeaderLabels(
-            ["Nom", "Type", "Taille", "Statut"]
+            ["Nom", "Auteur", "Type", "Taille", "Statut"]
         )
 
         self.tableau.horizontalHeader().setSectionResizeMode(
@@ -86,11 +95,12 @@ class TelechargementsPage(QWidget):
 
         # Connexion
         self.bouton_ajouter.clicked.connect(self.ajouter_telechargement)
+        self.bouton_rechercher_url.clicked.connect(self.remplir_champs)
 
     def ajouter_telechargement(self) -> None:
 
         # Ajoute une entrée fictive à la liste.
-        url = self.champ_url.text().strip()
+        url = self.champ_url_yt.text().strip()
         nom = self.champ_nom.text().strip()
         type_media = "Video"  if self.t_video.isChecked() else "Audio"
 
@@ -121,5 +131,39 @@ class TelechargementsPage(QWidget):
             )
 
         # Vider les champs après l'ajout
-        self.champ_url.clear()
+        self.champ_url_yt.clear()
         self.champ_nom.clear()
+
+    def remplir_champs(self) -> None :
+        url: str = self.champ_url_yt.text().strip()
+
+        if not url:
+            QMessageBox.warning(
+                self,
+                "Erreur",
+                "Veuillez saisir une URL Youtube."
+            )
+        try:
+            dossier = self.parametre_service.obtenir_dossier()
+
+            if dossier is None:
+                QMessageBox.warning(
+                    self,
+                    "Erreure de configuration",
+                    "Veuillez configurer les parametres"
+                )
+                return
+
+            service = TelecharhementService(dossier)
+            informations = service.obtenir_information(url)
+
+            titre: str = informations.get("Titre") or "Media"
+
+            self.champ_nom.setText(titre)
+
+        except (ErreurTelechargement, ValueError) as e:
+            QMessageBox.warning(
+                self,
+                "Erreur",
+                str(e)
+            )
