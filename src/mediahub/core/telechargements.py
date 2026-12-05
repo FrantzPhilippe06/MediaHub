@@ -7,6 +7,7 @@ class Telechargement:
         self.url = url.strip()
         self.nom = nom.strip()
         self.type_media = type_media
+        self.auteur = "Inconnu"
         self.extenssion = "mp4" if type_media == "Video" else "mp3"
         self.taille: int = 0
         self.statut = StatutTelechargement.EN_ATTENTE
@@ -16,5 +17,5 @@ class Telechargement:
     def nom_fichier(self) -> str :
         return f"{self.nom}.{self.extenssion}"
 
-    def changer_status(self, statut: StatutTelechargement):
+    def changer_statut(self, statut: StatutTelechargement):
         self.statut = statut

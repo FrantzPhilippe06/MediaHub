@@ -119,4 +119,60 @@ class TelechargementService:
 
         return options
 
-   # def telechargement(self, telechargement: Telechargement) -> Path:
+    def telecharger(self, telechargement: Telechargement) -> Path:
+
+        telechargement.changer_statut(
+            StatutTelechargement.EN_COURS
+        )
+
+        try:
+            self.valider_url(telechargement.url)
+
+            options = self._preparer_options(telechargement)
+
+            self.dossier.mkdir(parents=True, exist_ok=True)
+
+            chemin: Path = self.dossier / telechargement.nom_fichier
+
+            if chemin.exists():
+                raise ErreurTelechargement(
+                    "Un fichier porte déjà ce nom."
+                )
+
+            with YoutubeDL(options) as ydl:
+
+                informations = ydl.extract_info(
+                    telechargement.url,
+                    download=False
+                )
+
+                if not informations or "entries" in informations:
+                    raise ErreurTelechargement(
+                        "Les playlists ne sont pas acceptées."
+                    )
+
+                resultat = ydl.download([telechargement.url])
+
+            if resultat != 0 or not chemin.is_file():
+                raise ErreurTelechargement(
+                    "Le téléchargement a échoué."
+                )
+
+            telechargement.chemin = chemin
+            telechargement.taille = chemin.stat().st_size
+
+            telechargement.changer_statut(
+                StatutTelechargement.TERMINE
+            )
+
+            return chemin
+
+        except (DownloadError, OSError, ValueError,
+                ErreurTelechargement) as erreur:
+
+            telechargement.changer_statut(
+                StatutTelechargement.ECHEC
+            )
+
+            raise ErreurTelechargement(str(erreur)) from erreur
+

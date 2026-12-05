@@ -22,7 +22,7 @@ class TelechargementsPage(QWidget):
 
         self.parametre_service: ParametreService = ParametreService()
         self.telechargements: list[Telechargement] = []
-
+        self.auteur = "Inconnu"
         self.creer_interface()
 
     def creer_interface(self) -> None:
@@ -112,10 +112,20 @@ class TelechargementsPage(QWidget):
             return
 
         try:
+
+            dossier = self.parametre_service.obtenir_dossier()
+
+            if dossier is None:
+                QMessageBox.warning(
+                    self,
+                    "Erreure de configuration",
+                    "Veuillez configurer les parametres"
+                )
+                return
+
             # creer l'objet
-
             telechargement = Telechargement(url, nom, type_media)
-
+            telechargement.auteur = self.auteur
             # consever le telechargement
             self.telechargements.append(telechargement)
 
@@ -128,6 +138,13 @@ class TelechargementsPage(QWidget):
             # Vider les champs après l'ajout
             self.champ_url_yt.clear()
             self.champ_nom.clear()
+
+            service = TelechargementService(dossier)
+
+            try:
+                service.telecharger(telechargement)
+            finally:
+                self.actualiser_ligne(ligne, telechargement)
 
         except ValueError as e:
             QMessageBox.warning(
@@ -160,7 +177,7 @@ class TelechargementsPage(QWidget):
             informations = service.obtenir_information(url)
 
             titre: str = informations.get("Titre") or "Media"
-
+            self.auteur = informations.get("Auteur") or "Inconnu"
             self.champ_nom.setText(titre)
 
         except (ErreurTelechargement, ValueError) as e:
@@ -174,16 +191,10 @@ class TelechargementsPage(QWidget):
 
         taille_mo: float = telechargement.taille / 1000000
 
-        url: str = self.champ_url_yt.text().strip()
-        dossier = self.parametre_service.obtenir_dossier()
-        service = TelechargementService(dossier)
-        information = service.obtenir_information(url)
-        auteur = information.get("Auteur","inconnu")
-
         valeurs = [
             telechargement.nom_fichier,
             telechargement.type_media,
-            auteur,
+            telechargement.auteur,
             f"{taille_mo:.2f} Mo",
             telechargement.statut.value
         ]
