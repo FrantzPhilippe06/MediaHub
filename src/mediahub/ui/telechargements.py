@@ -135,6 +135,9 @@ class TelechargementsPage(QWidget):
 
             self.actualiser_ligne(ligne, telechargement)
 
+            print(f"=============={telechargement}=================")
+            print(f"=============={dossier}=============")
+
             # Vider les champs après l'ajout
             self.champ_url_yt.clear()
             self.champ_nom.clear()

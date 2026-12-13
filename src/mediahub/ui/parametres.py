@@ -47,9 +47,7 @@ class ParametresPage(QWidget):
         self.choix_qualite = QComboBox()
         self.choix_qualite.addItems([
             "Meilleure disponible",
-            "1080p",
             "720p",
-            "480p",
             "360p"
         ])
         qualité_layout.addWidget(QLabel("Qualité vidéo par défaut"), 1)
