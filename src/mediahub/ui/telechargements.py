@@ -5,13 +5,24 @@ from PySide6.QtWidgets import (
     QLabel, QLineEdit,
     QPushButton,
     QTableWidget, QTableWidgetItem, QHeaderView,
-    QRadioButton
+    QRadioButton,
+    QMessageBox
 )
+from mediahub.service.telechargement_service import (
+    ErreurTelechargement,
+    TelechargementService,
+)
+from mediahub.service.parametre_service import ParametreService
+from mediahub.core.telechargements import Telechargement
+
 
 class TelechargementsPage(QWidget):
     def __init__(self) -> None:
         super().__init__()
 
+        self.parametre_service: ParametreService = ParametreService()
+        self.telechargements: list[Telechargement] = []
+        self.auteur = "Inconnu"
         self.creer_interface()
 
     def creer_interface(self) -> None:
@@ -28,10 +39,12 @@ class TelechargementsPage(QWidget):
 
         section_url.addWidget(QLabel("URL YouTube : "))
 
-        self.champ_url = QLineEdit()
-        self.champ_url.setPlaceholderText("Coller une URL YouTube")
-        section_url.addWidget(self.champ_url)
+        self.champ_url_yt = QLineEdit()
+        self.champ_url_yt.setPlaceholderText("Coller une URL YouTube")
+        self.bouton_rechercher_url = QPushButton("Rechercher")
 
+        section_url.addWidget(self.champ_url_yt)
+        section_url.addWidget(self.bouton_rechercher_url)
         disposition.addLayout(section_url)
 
         # Choix du type
@@ -53,7 +66,7 @@ class TelechargementsPage(QWidget):
         zone_nom.addWidget(QLabel("Nom du fichier : "), 2)
 
         self.champ_nom = QLineEdit()
-        self.champ_nom.setPlaceholderText( "Nom du fichier" )
+        self.champ_nom.setPlaceholderText("Nom du fichier")
 
         zone_nom.addWidget(self.champ_nom, 7)
 
@@ -70,10 +83,10 @@ class TelechargementsPage(QWidget):
         )
 
         # Tableau
-        self.tableau = QTableWidget(0, 4)
+        self.tableau = QTableWidget(0, 5)
 
         self.tableau.setHorizontalHeaderLabels(
-            ["Nom", "Type", "Taille", "Statut"]
+            ["Nom", "Type", "Auteur", "Taille", "Statut"]
         )
 
         self.tableau.horizontalHeader().setSectionResizeMode(
@@ -86,32 +99,108 @@ class TelechargementsPage(QWidget):
 
         # Connexion
         self.bouton_ajouter.clicked.connect(self.ajouter_telechargement)
+        self.bouton_rechercher_url.clicked.connect(self.remplir_champs)
 
     def ajouter_telechargement(self) -> None:
 
         # Ajoute une entrée fictive à la liste.
-        url = self.champ_url.text().strip()
+        url = self.champ_url_yt.text().strip()
         nom = self.champ_nom.text().strip()
-        type_media = "Video"  if self.t_video.isChecked() else "Audio"
+        type_media = "Video" if self.t_video.isChecked() else "Audio"
 
         if not url or not nom:
             return
 
-        # Déterminer l'extension
-        extension = "mp4" if type_media == "Video" else "mp3"
+        try:
 
-        nom_fichier = f"{nom}.{extension}"
+            dossier = self.parametre_service.obtenir_dossier()
+
+            if dossier is None:
+                QMessageBox.warning(
+                    self,
+                    "Erreure de configuration",
+                    "Veuillez configurer les parametres"
+                )
+                return
+
+            # creer l'objet
+            telechargement = Telechargement(url, nom, type_media)
+            telechargement.auteur = self.auteur
+            # consever le telechargement
+            self.telechargements.append(telechargement)
+
+            # Ajouter une ligne
+            ligne = self.tableau.rowCount()
+            self.tableau.insertRow(ligne)
+
+            self.actualiser_ligne(ligne, telechargement)
+
+            print(f"=============={telechargement}=================")
+            print(f"=============={dossier}=============")
+
+            # Vider les champs après l'ajout
+            self.champ_url_yt.clear()
+            self.champ_nom.clear()
+
+            service = TelechargementService(dossier)
+
+            try:
+                service.telecharger(telechargement)
+            finally:
+                self.actualiser_ligne(ligne, telechargement)
+
+        except ValueError as e:
+            QMessageBox.warning(
+                self,
+                "Erreur",
+                str(e)
+            )
+
+    def remplir_champs(self) -> None:
+        url: str = self.champ_url_yt.text().strip()
+
+        if not url:
+            QMessageBox.warning(
+                self,
+                "Erreur",
+                "Veuillez saisir une URL Youtube."
+            )
+        try:
+            dossier = self.parametre_service.obtenir_dossier()
+
+            if dossier is None:
+                QMessageBox.warning(
+                    self,
+                    "Erreure de configuration",
+                    "Veuillez configurer les parametres"
+                )
+                return
+
+            service = TelechargementService(dossier)
+            informations = service.obtenir_information(url)
+
+            titre: str = informations.get("Titre") or "Media"
+            self.auteur = informations.get("Auteur") or "Inconnu"
+            self.champ_nom.setText(titre)
+
+        except (ErreurTelechargement, ValueError) as e:
+            QMessageBox.warning(
+                self,
+                "Erreur",
+                str(e)
+            )
+
+    def actualiser_ligne( self, ligne: int, telechargement: Telechargement) -> None:
+
+        taille_mo: float = telechargement.taille / 1000000
 
         valeurs = [
-            nom_fichier,
-            type_media,
-            "0.0",
-            "En attente"
+            telechargement.nom_fichier,
+            telechargement.type_media,
+            telechargement.auteur,
+            f"{taille_mo:.2f} Mo",
+            telechargement.statut.value
         ]
-
-        # Ajouter une ligne
-        ligne = self.tableau.rowCount()
-        self.tableau.insertRow(ligne)
 
         for colonne, valeur in enumerate(valeurs):
             self.tableau.setItem(
@@ -119,7 +208,3 @@ class TelechargementsPage(QWidget):
                 colonne,
                 QTableWidgetItem(valeur)
             )
-
-        # Vider les champs après l'ajout
-        self.champ_url.clear()
-        self.champ_nom.clear()
