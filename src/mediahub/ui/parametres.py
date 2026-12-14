@@ -9,10 +9,11 @@ from PySide6.QtWidgets import (
     QMessageBox,
 )
 from pathlib import Path
+from PySide6.QtCore import  Signal
 
 
 class ParametresPage(QWidget):
-
+    parametres_modifies = Signal()
     def __init__(self) -> None:
         super().__init__()
 
@@ -121,15 +122,22 @@ class ParametresPage(QWidget):
             )
             return
 
-        self.configuration_service.enregistrer_dossier(
-            Path(chemin)
-        )
+        try:
+            self.configuration_service.enregistrer_dossier(
+                Path(chemin)
+            )
 
-        QMessageBox.information(
-            self,
-            "Succès",
-            "Dossier de téléchargement enregistré."
-        )
+            QMessageBox.information(
+                self,
+                "Succès",
+                "Dossier de téléchargement enregistré."
+            )
+
+        except (ValueError, OSError) as e:
+            QMessageBox.warning(self, "Erreur", str(e))
+
+        self.parametres_modifies.emit()
+
     def charger_parametre(self) ->None :
         dossier = self.configuration_service.obtenir_dossier()
         if dossier is not None:

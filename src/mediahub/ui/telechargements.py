@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from PySide6.QtCore import Slot
+from PySide6.QtCore import Slot,Signal
 from PySide6.QtWidgets import (
     QWidget,
     QVBoxLayout,
@@ -21,6 +21,7 @@ from mediahub.workers.telechargement_worker import TelechargementThread
 
 
 class TelechargementsPage(QWidget):
+    media_telecharge = Signal()
     def __init__(self) -> None:
         super().__init__()
 
@@ -246,6 +247,7 @@ class TelechargementsPage(QWidget):
     def telechargement_reussi(self, chemin: Path) -> None:
         if self.telechargement_actuel is not None:
             self.actualiser_ligne( self.ligne_actuelle,self.telechargement_actuel)
+        self.media_telecharge.emit()
 
     @Slot(str)
     def telechargement_echoue(self, message: str) -> None:

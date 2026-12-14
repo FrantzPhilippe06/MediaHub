@@ -1,4 +1,4 @@
-from PySide6.QtCore import (Qt, Signal)
+from PySide6.QtCore import (Qt, Signal, Slot)
 from PySide6.QtWidgets import (
     QWidget,
     QVBoxLayout,
@@ -45,21 +45,7 @@ class AccueilPage(QWidget):
         self.tableau.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
 
         disposition.addWidget(self.tableau)
-        # Données fictives pour tester l'affichage
 
-        """
-        self.ajouter_fichier(
-            "Voyahe.mp4", "Vidéo", "326 Mo", "2025-01-20 14:32"
-        )
-
-        self.ajouter_fichier(
-            "Musique.mp3", "Audio", "12 Mo", "2025-01-20 14:32"
-        )
-
-        self.ajouter_fichier(
-            "nature.mp4", "Vidéo", "184 Mo", "2025-01-20 14:32"
-        )
-    """
         #connexion
         self.tableau.cellDoubleClicked.connect(self.ouvrir_media )
 
@@ -78,6 +64,8 @@ class AccueilPage(QWidget):
         self.tableau.setItem(ligne, 3, QTableWidgetItem(date))
 
     def charger_medias(self) -> None :
+        self.tableau.setRowCount(0)
+
         dossier = ParametreService().obtenir_dossier()
 
         if dossier is None :
