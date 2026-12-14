@@ -1,3 +1,6 @@
+from pathlib import Path
+
+from PySide6.QtCore import Slot
 from PySide6.QtWidgets import (
     QWidget,
     QVBoxLayout,
@@ -14,11 +17,16 @@ from mediahub.service.telechargement_service import (
 )
 from mediahub.service.parametre_service import ParametreService
 from mediahub.core.telechargements import Telechargement
+from mediahub.workers.telechargement_worker import TelechargementThread
 
 
 class TelechargementsPage(QWidget):
     def __init__(self) -> None:
         super().__init__()
+
+        self.thread_telechargement: TelechargementThread | None = None
+        self.telechargement_actuel: Telechargement | None = None
+        self.ligne_actuelle: int = -1
 
         self.parametre_service: ParametreService = ParametreService()
         self.telechargements: list[Telechargement] = []
@@ -144,11 +152,11 @@ class TelechargementsPage(QWidget):
 
             service = TelechargementService(dossier)
 
-            try:
-                service.telecharger(telechargement)
-            finally:
-                self.actualiser_ligne(ligne, telechargement)
-
+            self.lancer_telechargement(
+                service,
+                telechargement,
+                ligne
+            )
         except ValueError as e:
             QMessageBox.warning(
                 self,
@@ -208,3 +216,48 @@ class TelechargementsPage(QWidget):
                 colonne,
                 QTableWidgetItem(valeur)
             )
+
+    def lancer_telechargement( self, service: TelechargementService,
+            telechargement: Telechargement, ligne: int ) -> None:
+
+        if self.thread_telechargement is not None:
+            return
+
+        self.telechargement_actuel = telechargement
+        self.ligne_actuelle = ligne
+
+        self.thread_telechargement = TelechargementThread( service, telechargement )
+
+        self.thread_telechargement.succes.connect(self.telechargement_reussi  )
+
+        self.thread_telechargement.erreur.connect( self.telechargement_echoue )
+
+        self.thread_telechargement.finished.connect( self.nettoyer_thread )
+
+        self.thread_telechargement.finished.connect(self.thread_telechargement.deleteLater )
+
+        self.bouton_ajouter.setEnabled(False)
+
+        self.tableau.setItem( ligne, 4, QTableWidgetItem("En cours"))
+
+        self.thread_telechargement.start()
+
+    @Slot(object)
+    def telechargement_reussi(self, chemin: Path) -> None:
+        if self.telechargement_actuel is not None:
+            self.actualiser_ligne( self.ligne_actuelle,self.telechargement_actuel)
+
+    @Slot(str)
+    def telechargement_echoue(self, message: str) -> None:
+        if self.telechargement_actuel is not None:
+            self.actualiser_ligne( self.ligne_actuelle,self.telechargement_actuel)
+
+        QMessageBox.warning( self, "Erreur de téléchargement", message )
+
+    @Slot()
+    def nettoyer_thread(self) -> None:
+        self.thread_telechargement = None
+        self.telechargement_actuel = None
+        self.ligne_actuelle = -1
+
+        self.bouton_ajouter.setEnabled(True)
