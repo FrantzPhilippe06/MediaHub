@@ -11,6 +11,7 @@ from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
 from pathlib import Path
 from PySide6.QtMultimediaWidgets import QVideoWidget
 
+
 class LecteurPage(QWidget):
     def __init__(self) -> None:
         super().__init__()
@@ -76,13 +77,15 @@ class LecteurPage(QWidget):
 
         progression = QHBoxLayout()
 
-        temps_actuel = QLabel("00:00")
-        slider = QSlider(Qt.Orientation.Horizontal)
-        temps_Total = QLabel("00:00")
+        self.temps_actuel = QLabel("00:00")
+        self.slider = QSlider(Qt.Orientation.Horizontal)
+        self.slider.setRange(0, 0)
+        self.slider.setEnabled(False)
+        self.temps_Total = QLabel("00:00")
 
-        progression.addWidget(temps_actuel)
-        progression.addWidget(slider)
-        progression.addWidget(temps_Total)
+        progression.addWidget(self.temps_actuel)
+        progression.addWidget(self.slider)
+        progression.addWidget(self.temps_Total)
 
         disposition.addLayout(progression)
 
@@ -120,10 +123,15 @@ class LecteurPage(QWidget):
 
         disposition.addLayout(controles)
 
-     #connexion
+        # connexion
         self.bouton_lecture.clicked.connect(self.lecture)
         self.bouton_arreter.clicked.connect(self.player.stop)
         self.player.hasVideoChanged.connect(self.actualiser_affichage)
+
+        self.player.durationChanged.connect(self.actualiser_duree)
+        self.player.positionChanged.connect(self.actualiser_position)
+        self.slider.sliderMoved.connect(self.modifier_position)
+        self.player.seekableChanged.connect(self.slider.setEnabled)
 
     def selectionner_media(self, chemin: Path) -> None:
 
@@ -140,15 +148,49 @@ class LecteurPage(QWidget):
     def actualiser_affichage(self, contient_video: bool) -> None:
 
         if contient_video:
-             self.zone_affichage.setCurrentWidget( self.zone_video )
+            self.zone_affichage.setCurrentWidget(self.zone_video)
 
         else:
             self.section_affichage.setText("🎶 Média audio")
 
-            self.zone_affichage.setCurrentWidget(self.section_affichage )
+            self.zone_affichage.setCurrentWidget(self.section_affichage)
 
-    def lecture(self) -> None :
+    def lecture(self) -> None:
         if self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
             self.player.pause()
         else:
             self.player.play()
+
+    @staticmethod
+    def formater_temps(millisecondes: int) -> str:
+
+        secondes = millisecondes / 1000
+        minutes = secondes / 60
+        heures = minutes / 60
+        minutes_restant = (secondes % 3600) / 60
+        secondes = secondes % 60
+
+        if heures > 0:
+            return f"{heures:02d}:{minutes_restant:02d}:{secondes:02d}"
+
+        return f"{minutes_restant:02d}:{secondes:02d}"
+
+    def actualiser_duree(self, duree: int) -> None:
+
+        self.slider.setRange(0, duree)
+        self.temps_total.setText(self.formater_temps(duree))
+
+    def actualiser_position(self, position: int) -> None:
+
+        if not self.slider.isSliderDown():
+            self.slider.setValue(position)
+
+            self.temps_actuel.setText(self.formater_temps(position))
+
+
+    def modifier_position(self, position: int) -> None:
+
+        if self.player.isSeekable():
+            self.player.setPosition(position)
+
+            self.temps_actuel.setText( self.formater_temps(position))
