@@ -18,6 +18,7 @@ class LecteurPage(QWidget):
         self.player = QMediaPlayer(self)
         self.audio_output = QAudioOutput(self)
         self.player.setAudioOutput(self.audio_output)
+        self.temps_total = None
 
         self.creer_interface()
         self.player.setVideoOutput(self.zone_video)
@@ -81,11 +82,11 @@ class LecteurPage(QWidget):
         self.slider = QSlider(Qt.Orientation.Horizontal)
         self.slider.setRange(0, 0)
         self.slider.setEnabled(False)
-        self.temps_Total = QLabel("00:00")
+        self.temps_total = QLabel("00:00")
 
         progression.addWidget(self.temps_actuel)
         progression.addWidget(self.slider)
-        progression.addWidget(self.temps_Total)
+        progression.addWidget(self.temps_total)
 
         disposition.addLayout(progression)
 
@@ -164,10 +165,10 @@ class LecteurPage(QWidget):
     @staticmethod
     def formater_temps(millisecondes: int) -> str:
 
-        secondes = millisecondes / 1000
-        minutes = secondes / 60
-        heures = minutes / 60
-        minutes_restant = (secondes % 3600) / 60
+        secondes = millisecondes // 1000
+        minutes = secondes // 60
+        heures = minutes // 60
+        minutes_restant = (secondes % 3600) // 60
         secondes = secondes % 60
 
         if heures > 0:
