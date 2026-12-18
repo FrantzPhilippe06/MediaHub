@@ -134,6 +134,9 @@ class LecteurPage(QWidget):
         self.slider.sliderMoved.connect(self.modifier_position)
         self.player.seekableChanged.connect(self.slider.setEnabled)
 
+        self.bouton_avancer.clicked.connect(self.avancer)
+        self.bouton_reculer.clicked.connect(self.reculer)
+
     def selectionner_media(self, chemin: Path) -> None:
 
         self.player.stop()
@@ -195,3 +198,15 @@ class LecteurPage(QWidget):
             self.player.setPosition(position)
 
             self.temps_actuel.setText( self.formater_temps(position))
+
+    def avancer(self) -> None :
+        if self.player.isSeekable():
+            position = self.player.position() + 10000
+
+            self.player.setPosition(position)
+
+    def reculer(self) -> None :
+        if self.player.isSeekable():
+            position = self.player.position() - 10000
+
+            self.player.setPosition(position)
