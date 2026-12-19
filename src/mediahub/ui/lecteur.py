@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
 from pathlib import Path
 from PySide6.QtMultimediaWidgets import QVideoWidget
+from PySide6.QtGui import QShortcut, QKeySequence
 
 
 class LecteurPage(QWidget):
@@ -56,6 +57,9 @@ class LecteurPage(QWidget):
 
         # Affichage vidéo
         self.zone_video = QVideoWidget()
+        self.zone_video.setAspectRatioMode(
+            Qt.AspectRatioMode.KeepAspectRatioByExpanding
+        )
 
         self.zone_video.setStyleSheet(
             "background-color: black;"
@@ -94,7 +98,7 @@ class LecteurPage(QWidget):
         controles = QHBoxLayout()
 
         self.bouton_reculer = QPushButton("⏮")
-        self.bouton_lecture = QPushButton("⏯")
+        self.bouton_lecture = QPushButton("▶️")
         self.bouton_arreter = QPushButton("⏹")
         self.bouton_avancer = QPushButton("⏭")
 
@@ -139,6 +143,17 @@ class LecteurPage(QWidget):
         self.barre_volume.valueChanged.connect(self.modifier_volume)
         self.bouton_volume.clicked.connect(self.basculer_son)
 
+        self.bouton_plein_ecran.clicked.connect(self.basculer_plein_ecran)
+
+        raccourci_echap = QShortcut(
+            QKeySequence("Escape"),
+            self.zone_video
+        )
+
+        raccourci_echap.activated.connect(
+            self.quitter_plein_ecran
+        )
+
     def selectionner_media(self, chemin: Path) -> None:
 
         self.player.stop()
@@ -164,8 +179,10 @@ class LecteurPage(QWidget):
     def lecture(self) -> None:
         if self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
             self.player.pause()
+            self.bouton_lecture.setText("▶️")
         else:
             self.player.play()
+            self.bouton_lecture.setText("⏸")
 
     @staticmethod
     def formater_temps(millisecondes: int) -> str:
@@ -222,3 +239,34 @@ class LecteurPage(QWidget):
         else:
             self.audio_output.setMuted(True)
             self.bouton_volume.setText("🔇")
+
+    @Slot()
+    def basculer_plein_ecran(self) -> None:
+
+        if self.zone_video.isFullScreen():
+            self.quitter_plein_ecran()
+
+        elif self.player.hasVideo():
+           self.zone_video.setFullScreen(True)
+
+    @Slot()
+    def quitter_plein_ecran(self) -> None:
+
+        if not self.zone_video.isWindow():
+            return
+
+        self.zone_video.setFullScreen(False)
+
+        # Restaurer le parent et le type de widget
+        self.zone_video.setParent(
+            self.zone_affichage,
+            Qt.WindowType.Widget
+        )
+
+        # Réintégrer le widget
+        if self.zone_affichage.indexOf(self.zone_video) == -1:
+            self.zone_affichage.addWidget(self.zone_video)
+
+        # Restaurer l'affichage
+        self.zone_affichage.setCurrentWidget(self.zone_video)
+        self.zone_video.show()
