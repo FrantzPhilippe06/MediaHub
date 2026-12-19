@@ -1,13 +1,10 @@
 from PySide6.QtWidgets import (
-    QApplication,
     QMainWindow,
     QPushButton,
     QLabel,
     QVBoxLayout,
     QWidget,
     QHBoxLayout,
-    QLineEdit,
-    QScrollArea, QDialog,
     QMessageBox, QStackedWidget
 )
 
@@ -52,11 +49,13 @@ class MainWindow(QMainWindow):
         # Création des objets
         self.accueil = AccueilPage()
         self.lecteur = LecteurPage()
+        self.telechargements = TelechargementsPage()
+        self.parametres = ParametresPage()
 
         self.pages.addWidget(self.accueil)
         self.pages.addWidget(self.lecteur)
-        self.pages.addWidget(TelechargementsPage())
-        self.pages.addWidget(ParametresPage())
+        self.pages.addWidget(self.telechargements)
+        self.pages.addWidget(self.parametres)
 
         # connexion
         bouton_accueil.clicked.connect(lambda: self.pages.setCurrentIndex(0))
@@ -65,6 +64,12 @@ class MainWindow(QMainWindow):
         bouton_params.clicked.connect(lambda: self.pages.setCurrentIndex(3))
         self.accueil.media_selectionne.connect(
             self.ouvrir_dans_lecteur
+        )
+        self.telechargements.media_telecharge.connect(
+            self.accueil.charger_medias
+        )
+        self.parametres.parametres_modifies.connect(
+            self.accueil.charger_medias
         )
 
         # assemblage
