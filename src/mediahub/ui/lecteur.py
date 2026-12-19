@@ -136,6 +136,8 @@ class LecteurPage(QWidget):
 
         self.bouton_avancer.clicked.connect(self.avancer)
         self.bouton_reculer.clicked.connect(self.reculer)
+        self.barre_volume.valueChanged.connect(self.modifier_volume)
+        self.bouton_volume.clicked.connect(self.basculer_son)
 
     def selectionner_media(self, chemin: Path) -> None:
 
@@ -191,7 +193,6 @@ class LecteurPage(QWidget):
 
             self.temps_actuel.setText(self.formater_temps(position))
 
-
     def modifier_position(self, position: int) -> None:
 
         if self.player.isSeekable():
@@ -210,3 +211,14 @@ class LecteurPage(QWidget):
             position = self.player.position() - 10000
 
             self.player.setPosition(position)
+
+    def modifier_volume(self, volume: int) -> None:
+        self.audio_output.setVolume(volume / 100)
+
+    def basculer_son(self) -> None:
+        if self.audio_output.isMuted():
+            self.audio_output.setMuted(False)
+            self.bouton_volume.setText("🔊")
+        else:
+            self.audio_output.setMuted(True)
+            self.bouton_volume.setText("🔇")
