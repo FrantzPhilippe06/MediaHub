@@ -1,5 +1,7 @@
 import json
 from pathlib import Path
+from dataclasses import replace, asdict
+from mediahub.core.parametres import Parametres
 
 class ParametreService:
     def __init__(self) -> None:
@@ -12,48 +14,54 @@ class ParametreService:
         if not chemin.is_dir():
             raise ValueError("Le dossier n'existe pas.")
 
-        # Créer le dossier de configuration si nécessaire
-        self.fichier_configuration.parent.mkdir(
-            parents=True,
-            exist_ok=True
+        parametres = replace(self.charger(),
+            dossier_telechargement=chemin
         )
 
-
-        # Préparer les données
-        donnees = {
-            "dossier_telechargement": str(chemin.resolve())
-        }
-
-        # Enregistrer les données dans le fichier JSON
-        with self.fichier_configuration.open(
-            "w", encoding="utf-8"
-        ) as fichier:
-            json.dump(donnees, fichier, indent=4)
+        self.enregistrer(parametres)
 
 
     def obtenir_dossier(self) -> Path | None:
 
-        # Vérifier si le fichier de configuration existe
-        if not self.fichier_configuration.is_file():
-            return None
 
-        # Lire le fichier JSON
+        dossier = self.charger().dossier_telechargement
+
+        if dossier is not None and dossier.is_dir():
+            return dossier
+
+        return None
+
+    def enregistrer(self, parametres: Parametres) -> None:
+
+        donnees = asdict(parametres)
+
+        dossier = parametres.dossier_telechargement
+
+        donnees["dossier_telechargement"] = (
+            str(dossier) if dossier is not None else None
+        )
+
+        self.fichier_configuration.parent.mkdir(
+            parents=True, exist_ok=True
+        )
+
         with self.fichier_configuration.open(
-            "r", encoding="utf-8"
-        ) as fichier:
+                "w", encoding="utf-8") as fichier:
+            json.dump(donnees, fichier, indent=4)
+
+    def charger(self) -> Parametres:
+
+        if not self.fichier_configuration.is_file():
+            return Parametres()
+
+        with self.fichier_configuration.open(
+                "r", encoding="utf-8") as fichier:
             donnees = json.load(fichier)
 
-        # Récupérer le chemin enregistré
         chemin = donnees.get("dossier_telechargement")
 
-        if not isinstance(chemin, str) or not chemin:
-            return None
+        donnees["dossier_telechargement"] = (
+            Path(chemin) if chemin else None
+        )
 
-        # Transformer le chemin en objet Path
-        dossier = Path(chemin)
-
-        # Vérifier que le dossier existe toujours
-        if not dossier.is_dir():
-            return None
-
-        return dossier
+        return Parametres(**donnees)

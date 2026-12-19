@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
 )
 from pathlib import Path
 from PySide6.QtCore import  Signal
+from mediahub.core.parametres import Parametres
 
 
 class ParametresPage(QWidget):
@@ -98,6 +99,7 @@ class ParametresPage(QWidget):
         # connexion
         self.bouton_parcourir.clicked.connect(self.choisir_dossier)
         self.bouton_enregistrer.clicked.connect(self.enregistrer_parametres)
+        self.bouton_annuler.clicked.connect(self.charger_parametre)
 
     def choisir_dossier(self) -> None:
         # Ouvre une boîte de dialogue pour choisir un dossier.
@@ -114,7 +116,7 @@ class ParametresPage(QWidget):
 
         chemin = self.champ_dossier.text().strip()
 
-        if not chemin:
+        if not chemin or not Path(chemin).is_dir():
             QMessageBox.warning(
                 self,
                 "Attention",
@@ -122,23 +124,50 @@ class ParametresPage(QWidget):
             )
             return
 
+        parametres = Parametres(
+            dossier_telechargement=Path(chemin),
+            qualite_video=self.choix_qualite.currentText(),
+            format_media=self.choix_format.currentText(),
+            lecture_automatique=self.case_lecture_auto.isChecked(),
+            notifications=self.case_notifications.isChecked()
+        )
+
         try:
-            self.configuration_service.enregistrer_dossier(
-                Path(chemin)
+            self.configuration_service.enregistrer(
+                parametres
             )
+            self.parametres_modifies.emit()
 
             QMessageBox.information(
                 self,
                 "Succès",
-                "Dossier de téléchargement enregistré."
+                "Parametres enregistré."
             )
 
         except (ValueError, OSError) as e:
             QMessageBox.warning(self, "Erreur", str(e))
 
-        self.parametres_modifies.emit()
 
-    def charger_parametre(self) ->None :
-        dossier = self.configuration_service.obtenir_dossier()
-        if dossier is not None:
-            self.champ_dossier.setText(str(dossier))
+    def charger_parametre(self) -> None:
+        try:
+            parametres = self.configuration_service.charger()
+
+            dossier = parametres.dossier_telechargement
+
+            if dossier is not None:
+                self.champ_dossier.setText(str(dossier))
+            else:
+                self.champ_dossier.setText("")
+
+            self.choix_qualite.setCurrentText(parametres.qualite_video)
+
+            self.choix_format.setCurrentText(parametres.format_media)
+
+            self.case_lecture_auto.setChecked( parametres.lecture_automatique)
+
+            self.case_notifications.setChecked(parametres.notifications)
+
+        except (ValueError, OSError, TypeError, AttributeError) as e:
+            QMessageBox.warning(self,
+                                "Erreur",
+                                str(e))
