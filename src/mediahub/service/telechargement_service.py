@@ -1,21 +1,24 @@
 from yt_dlp import YoutubeDL
 from pathlib import Path
 from urllib.parse import urlparse
-from typing import Any,cast
+from typing import Any, cast
 from yt_dlp.utils import DownloadError
 import os
 
 from mediahub.core.telechargements import Telechargement
 from mediahub.core.statut_telechargement import StatutTelechargement
 
+
 class ErreurTelechargement(Exception):
     """Exception levée lorsque l'url est invalide."""
 
     pass
 
+
 class TelechargementService:
-    def __init__(self, dossier: Path):
+    def __init__(self, dossier: Path, qualite_video: str = "Meillieure disponible"):
         self.dossier = dossier
+        self.qualite_video = qualite_video
 
     @staticmethod
     def valider_url(url: str) -> None:
@@ -26,7 +29,6 @@ class TelechargementService:
             domaine_autorises = ("youtube.com",
                                  "www.youtube.com",
                                  "youtu.be")
-
 
             adresse = urlparse(url.strip())
 
@@ -66,7 +68,6 @@ class TelechargementService:
 
                 type = "Audio" if informations.get("vcodec") == "none" else "Video"
 
-
                 print(f""" ===================================================
                     "Titre" : {informations.get("title")},
                     "Auteur" : {informations.get("uploader")},
@@ -76,13 +77,13 @@ class TelechargementService:
                 """)
 
                 return {
-                    "Titre" : informations.get("title"),
-                    "Auteur" : informations.get("uploader"),
-                    "Type" : type,
-                    "Extension" : informations.get("ext"),
+                    "Titre": informations.get("title"),
+                    "Auteur": informations.get("uploader"),
+                    "Type": type,
+                    "Extension": informations.get("ext"),
                 }
 
-        except( DownloadError, ValueError) as e:
+        except(DownloadError, ValueError) as e:
             raise ErreurTelechargement(
                 str(e)
             ) from e
@@ -97,9 +98,9 @@ class TelechargementService:
 
         chemin: str = str(self.dossier / nom).replace("%", "%%")
 
-        options: dict[str, Any] ={
-            "outtmpl" : f"{chemin}.%(ext)s",
-            "noplaylist" : True,
+        options: dict[str, Any] = {
+            "outtmpl": f"{chemin}.%(ext)s",
+            "noplaylist": True,
             "overwrites": False,
         }
 
@@ -116,7 +117,7 @@ class TelechargementService:
 
         return options
 
-    def _option_audio(self, options: dict[str, Any] ) -> dict[str, Any]:
+    def _option_audio(self, options: dict[str, Any]) -> dict[str, Any]:
 
         options["format"] = "bestaudio/best"
 
@@ -129,10 +130,20 @@ class TelechargementService:
         ]
         return options
 
-    def _option_video(self, options: dict[str, Any]) -> dict[str,Any]:
+    def _option_video(self, options: dict[str, Any]) -> dict[str, Any]:
+
+        if self.qualite_video == "720p":
+            filtre = "[height<=720]"
+
+        elif self.qualite_video == "360p":
+            filtre = "[height<=360]"
+
+        else:
+            filtre = ""
 
         options["format"] = (
-            "bv[ext=mp4]+ba[ext=m4a]/b[ext=mp4]"
+            f"bv[ext=mp4]{filtre}+ba[ext=m4a]"
+            f"/b[ext=mp4]{filtre}"
         )
 
         options["merge_output_format"] = "mp4"
@@ -200,4 +211,3 @@ class TelechargementService:
             )
 
             raise ErreurTelechargement(str(erreur)) from erreur
-

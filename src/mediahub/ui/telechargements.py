@@ -32,7 +32,9 @@ class TelechargementsPage(QWidget):
         self.parametre_service: ParametreService = ParametreService()
         self.telechargements: list[Telechargement] = []
         self.auteur = "Inconnu"
+
         self.creer_interface()
+        self.appliquer_format_defaut()
 
     def creer_interface(self) -> None:
 
@@ -151,7 +153,8 @@ class TelechargementsPage(QWidget):
             self.champ_url_yt.clear()
             self.champ_nom.clear()
 
-            service = TelechargementService(dossier)
+            parametres = self.parametre_service.charger()
+            service = TelechargementService(dossier, parametres.qualite_video)
 
             self.lancer_telechargement(
                 service,
@@ -263,3 +266,12 @@ class TelechargementsPage(QWidget):
         self.ligne_actuelle = -1
 
         self.bouton_ajouter.setEnabled(True)
+
+    def appliquer_format_defaut(self) -> None:
+
+        parametres = self.parametre_service.charger()
+
+        if parametres.format_media == "MP3":
+            self.t_audio.setChecked(True)
+        else:
+            self.t_video.setChecked(True)

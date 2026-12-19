@@ -72,6 +72,10 @@ class MainWindow(QMainWindow):
             self.accueil.charger_medias
         )
 
+        self.parametres.parametres_modifies.connect(
+            self.telechargements.appliquer_format_defaut
+        )
+
         # assemblage
         disposition.addLayout(menu,1)
         disposition.addWidget(self.pages, 4)
